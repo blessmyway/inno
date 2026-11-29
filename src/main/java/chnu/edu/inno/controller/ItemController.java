@@ -1,14 +1,5 @@
 package chnu.edu.inno.controller;
 
-
-/*
-  @author   george
-  @project   inno
-  @class  ItemController
-  @version  1.0.0 
-  @since 27/09/2026 - 19.09
-*/
-
 import chnu.edu.inno.model.Item;
 import chnu.edu.inno.model.dto.response.ApiResponse;
 import chnu.edu.inno.model.dto.response.BaseMetaData;
@@ -21,6 +12,8 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,42 +26,68 @@ public class ItemController {
     private final ItemService itemService;
 
     @GetMapping("/{id}")
-    public Item getItemById(@PathVariable String id) {
-        return itemService.getItemById(id);
+    @Operation(summary = "Get item by ID", description = "Returns a single item wrapped in ApiResponse")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Item found"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Item not found")
+    })
+    public ResponseEntity<ApiResponse<BaseMetaData, Item>> getItemById(@PathVariable String id) {
+        ApiResponse<BaseMetaData, Item> response = itemService.getItemById(id);
+        HttpStatus status = response.getMeta().isSuccess() ? HttpStatus.OK : HttpStatus.NOT_FOUND;
+        return new ResponseEntity<>(response, status);
     }
 
-    @GetMapping()
-    public List<Item> getAllItems() {
-        return itemService.getAllItems();
+    @GetMapping
+    @Operation(summary = "Get all items", description = "Returns a list of all items wrapped in ApiResponse")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Items retrieved successfully")
+    })
+    public ResponseEntity<ApiResponse<BaseMetaData, List<Item>>> getAllItems() {
+        ApiResponse<BaseMetaData, List<Item>> response = itemService.getAllItems();
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public Item createItem(@RequestBody Item item) {
-        return itemService.createItem(item);
+    @Operation(summary = "Create a new item", description = "Creates a new item and returns it wrapped in ApiResponse")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Item created successfully"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
+    public ResponseEntity<ApiResponse<BaseMetaData, Item>> createItem(@RequestBody Item item) {
+        ApiResponse<BaseMetaData, Item> response = itemService.createItem(item);
+        HttpStatus status = response.getMeta().isSuccess() ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST;
+        return new ResponseEntity<>(response, status);
     }
 
     @PutMapping
-    public Item updateItem(@RequestBody Item item) {
-        return itemService.updateItem(item);
+    @Operation(summary = "Update an existing item", description = "Updates an existing item by its ID")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Item updated successfully"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Item not found")
+    })
+    public ResponseEntity<ApiResponse<BaseMetaData, Item>> updateItem(@RequestBody Item item) {
+        ApiResponse<BaseMetaData, Item> response = itemService.updateItem(item);
+        HttpStatus status = response.getMeta().isSuccess() ? HttpStatus.OK : HttpStatus.NOT_FOUND;
+        return new ResponseEntity<>(response, status);
     }
 
     @DeleteMapping("/{id}")
-    public void deleteItem(@PathVariable String id) {
-        itemService.deleteItemById(id);
-    }
-
-    //----------------  More ---------------------------
-
-    @GetMapping("/response/{id}")
-    public ApiResponse<BaseMetaData, Item> getItemByIdAsApiResponse(@PathVariable String id) {
-        return itemService.getItemByIdAsApiResponse(id);
+    @Operation(summary = "Delete an item", description = "Deletes an item by ID")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Item deleted successfully"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Item not found")
+    })
+    public ResponseEntity<ApiResponse<BaseMetaData, Void>> deleteItem(@PathVariable String id) {
+        ApiResponse<BaseMetaData, Void> response = itemService.deleteItemById(id);
+        HttpStatus status = response.getMeta().isSuccess() ? HttpStatus.OK : HttpStatus.NOT_FOUND;
+        return new ResponseEntity<>(response, status);
     }
 
     @GetMapping("/page")
     @Operation(
             method = "GET",
-            summary = "Get  ALL items, ASC, PAGEABLE. Default 5 items per page",
-            description = "Fetch a PAGE of items  by page number and size "
+            summary = "Get ALL items, ASC, PAGEABLE. Default 5 items per page",
+            description = "Fetch a PAGE of items by page number and size"
     )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -88,17 +107,12 @@ public class ItemController {
                     }
             )
     })
-    public ApiResponse<PaginationMetaData, Item> getItemsPage(
+    public ResponseEntity<ApiResponse<PaginationMetaData, Item>> getItemsPage(
             @Parameter(description = "Request parameter. Page of paginated result. Cannot be less than zero")
             @RequestParam(name = "page", defaultValue = "0", required = false) Integer page,
             @Parameter(description = "Request parameter. Size of paginated page result. Cannot be less than zero")
             @RequestParam(name = "size", defaultValue = "5", required = false) Integer size
     ) {
-        return itemService.getPage(page, size);
+        return ResponseEntity.ok(itemService.getPage(page, size));
     }
-
-
-
-
-
 }
