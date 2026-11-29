@@ -67,10 +67,11 @@ public class ItemService {
     }
 
     public ApiResponse<BaseMetaData, Void> deleteItemById(String id) {
-        if (!itemRepository.existsById(id)) {
+        Item item = itemRepository.findById(id).orElse(null);
+        if (item == null) {
             return new ApiResponse<>(new BaseMetaData(404, false, "Item not found for deletion"), null);
         }
-        itemRepository.deleteById(id);
+        itemRepository.delete(item);
         return new ApiResponse<>(new BaseMetaData(200, true), null);
     }
 
