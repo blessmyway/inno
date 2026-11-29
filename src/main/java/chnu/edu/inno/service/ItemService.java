@@ -1,14 +1,5 @@
 package chnu.edu.inno.service;
 
-
-/*
-  @author   george
-  @project   inno
-  @class  ItemService
-  @version  1.0.0 
-  @since 27/09/2026 - 19.05
-*/
-
 import chnu.edu.inno.model.Item;
 import chnu.edu.inno.model.dto.response.ApiResponse;
 import chnu.edu.inno.model.dto.response.BaseMetaData;
@@ -33,45 +24,54 @@ public class ItemService {
     @PostConstruct
     public void init() {
         itemRepository.deleteAll();
-     List<Item> items = List.of(
-             new Item("Milk", "000001", 1),
-             new Item("Bread", "00002", 2),
-             new Item("Sugar", "00003", 3),
-             new Item("Salt", "00004", 1),
-             new Item("Meat", "00005", 1),
-             new Item("Chips", "00006", 3),
-             new Item("Coca-Cola", "00007", 1),
-             new Item("Hot dog", "00008", 1)
-     );
-     itemRepository.saveAll(items);
+        List<Item> items = List.of(
+                new Item("Milk", "000001", 1),
+                new Item("Bread", "00002", 2),
+                new Item("Sugar", "00003", 3),
+                new Item("Salt", "00004", 1),
+                new Item("Meat", "00005", 1),
+                new Item("Chips", "00006", 3),
+                new Item("Coca-Cola", "00007", 1),
+                new Item("Hot dog", "00008", 1)
+        );
+        itemRepository.saveAll(items);
     }
 
-    public List<Item> getAllItems() {
-        return itemRepository.findAll();
+    public ApiResponse<BaseMetaData, List<Item>> getAllItems() {
+        List<Item> items = itemRepository.findAll();
+        return new ApiResponse<>(new BaseMetaData(200, true), items);
     }
 
-    public Item getItemById(String id) {
-        return itemRepository.findById(id).orElse(null);
-    }
-
-    public Item createItem(Item item) {
-        return itemRepository.save(item);
-    }
-
-    public void deleteItemById(String id) {
-        itemRepository.deleteById(id);
-    }
-
-    public Item updateItem(Item item) {
-        return itemRepository.save(item);
-    }
-
-    public ApiResponse<BaseMetaData, Item> getItemByIdAsApiResponse(String id) {
+    public ApiResponse<BaseMetaData, Item> getItemById(String id) {
         Item item = itemRepository.findById(id).orElse(null);
         if (item == null) {
-            return new ApiResponse<>(new BaseMetaData(404, false,"Not found"), null);
+            return new ApiResponse<>(new BaseMetaData(404, false, "Item not found"), null);
         }
         return new ApiResponse<>(new BaseMetaData(200, true), item);
+    }
+
+    public ApiResponse<BaseMetaData, Item> createItem(Item item) {
+        if (item == null || item.getName() == null || item.getName().isBlank()) {
+            return new ApiResponse<>(new BaseMetaData(400, false, "Invalid item data"), null);
+        }
+        Item saved = itemRepository.save(item);
+        return new ApiResponse<>(new BaseMetaData(201, true), saved);
+    }
+
+    public ApiResponse<BaseMetaData, Item> updateItem(Item item) {
+        if (item == null || item.getId() == null || !itemRepository.existsById(item.getId())) {
+            return new ApiResponse<>(new BaseMetaData(404, false, "Item not found for update"), null);
+        }
+        Item updated = itemRepository.save(item);
+        return new ApiResponse<>(new BaseMetaData(200, true), updated);
+    }
+
+    public ApiResponse<BaseMetaData, Void> deleteItemById(String id) {
+        if (!itemRepository.existsById(id)) {
+            return new ApiResponse<>(new BaseMetaData(404, false, "Item not found for deletion"), null);
+        }
+        itemRepository.deleteById(id);
+        return new ApiResponse<>(new BaseMetaData(200, true), null);
     }
 
     public ApiResponse<PaginationMetaData, Item> getPage(Integer page, Integer size) {
@@ -79,15 +79,14 @@ public class ItemService {
         Page<Item> items = itemRepository.findAll(pageable);
 
         PaginationMetaData metaData = new PaginationMetaData();
-
         metaData.setNumber(items.getNumber());
         metaData.setSize(items.getSize());
         metaData.setTotalElements(items.getTotalElements());
         metaData.setTotalPages(items.getTotalPages());
         metaData.setFirst(items.isFirst());
         metaData.setLast(items.isLast());
+
         List<Item> list = items.getContent();
-        ApiResponse<PaginationMetaData, Item> response = new ApiResponse<>(metaData,list);
-        return response;
+        return new ApiResponse<>(metaData, list);
     }
 }
